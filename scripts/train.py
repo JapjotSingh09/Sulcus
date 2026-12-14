@@ -11,7 +11,7 @@ Examples:
     python scripts/train.py --data-root data/raw/Images_
     python scripts/train.py --data-root data/raw/Images_ --epochs 50 --device cuda
 
-Author: Motaz Alqaoud, PhD
+Author: Japjot Singh
 """
 
 import argparse

@@ -3,7 +3,7 @@ name: Bug report
 about: Something is broken or producing wrong results
 title: "[BUG] "
 labels: bug
-assignees: motazalqaoud
+assignees: JapjotSingh09
 ---
 
 ## What happened?

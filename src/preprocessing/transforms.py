@@ -3,8 +3,8 @@ transforms.py
 -------------
 Medical-imaging-specific preprocessing transforms.
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     Standard computer vision augmentations (random horizontal flip, color jitter)

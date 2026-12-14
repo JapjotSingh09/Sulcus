@@ -3,7 +3,7 @@
 ## Getting Started
 
 ```bash
-git clone https://github.com/motazalqaoud/Brain-Tumor-Segmentation.git
+git clone https://github.com/JapjotSingh09/Brain-Tumor-Segmentation.git
 cd Brain-Tumor-Segmentation
 pip install -r requirements.txt
 ```
@@ -47,4 +47,4 @@ python scripts/train.py --epochs 2
 
 ## Questions
 
-Open a [Discussion](https://github.com/motazalqaoud/Brain-Tumor-Segmentation/discussions) — bug reports go in Issues.
+Open a [Discussion](https://github.com/JapjotSingh09/Brain-Tumor-Segmentation/discussions) — bug reports go in Issues.

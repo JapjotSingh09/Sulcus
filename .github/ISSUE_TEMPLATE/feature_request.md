@@ -3,7 +3,7 @@ name: Feature request
 about: Suggest an improvement or new capability
 title: "[FEATURE] "
 labels: enhancement
-assignees: motazalqaoud
+assignees: JapjotSingh09
 ---
 
 ## What problem does this solve?

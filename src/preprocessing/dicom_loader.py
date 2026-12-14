@@ -3,8 +3,8 @@ dicom_loader.py
 ---------------
 Load DICOM series into numpy arrays with proper metadata handling.
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     DICOM files contain critical metadata (voxel spacing, orientation, 

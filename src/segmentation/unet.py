@@ -3,8 +3,8 @@ unet.py
 -------
 U-Net architecture for medical image segmentation.
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Reference: Ronneberger et al., "U-Net: Convolutional Networks for Biomedical
 Image Segmentation", MICCAI 2015.

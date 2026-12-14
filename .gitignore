@@ -49,3 +49,6 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Web app run history and upload scratch
+outputs/

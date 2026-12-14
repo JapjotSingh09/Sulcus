@@ -20,8 +20,8 @@ Dataset structure:
     │   │   │   ├── image_bbox.png
     │   │   │   └── image_meta.json
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     This dataset contains MRI slices (not full 3D volumes).

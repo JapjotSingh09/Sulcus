@@ -1,6 +1,6 @@
 # Why Medical Imaging Breaks Standard DL Assumptions
 
-> Motaz Alqaoud, PhD — Biomedical Engineer
+> Japjot Singh — Biomedical Engineer
 
 If you've built image classifiers or segmentation models on natural images, medical imaging will break most of your default assumptions. This document explains which ones, and what we do differently in this repo as a result.
 
@@ -76,4 +76,4 @@ The 3-plane viewer in `src/visualization/viewer.py` lets you inspect predictions
 
 ---
 
-*Questions — open a GitHub issue or reach out on [LinkedIn](https://linkedin.com/in/motazalqaoud).*
+*Questions — open a GitHub issue or reach out on [LinkedIn](https://www.linkedin.com/in/japjot-singh-cse).*

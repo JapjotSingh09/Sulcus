@@ -6,8 +6,8 @@ unet3d.py
 Architecture: 3D convolutional encoder-decoder with squeeze-and-excitation (SE)
 and spatial attention gates for focusing on tumor regions.
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     3D models leverage volumetric context (adjacent slices) for better tumor

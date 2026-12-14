@@ -15,7 +15,7 @@ Usage:
     python scripts/train3d.py --epochs 100 --batch 4 --lr 1e-3
     python scripts/train3d.py --epochs 50 --batch 8 --device cuda
 
-Author: Motaz Alqaoud, PhD
+Author: Japjot Singh
 """
 
 import argparse

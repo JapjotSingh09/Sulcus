@@ -103,7 +103,8 @@ from, kept for reference and reproducibility.
 
 ```
 Brain-Tumor-Segmentation/
-app.py                 Gradio demo: NIfTI upload -> segmentation overlay
+app.py                 Web app entry point (custom UI at /, Gradio at /gradio)
+webapp/                Web layer: pipeline wrapper, analysis, run store, API, static UI
 data_prep.py           Downloads Task01_BrainTumour (MONAI downloader)
 requirements.txt, pyproject.toml
 configs/               GPU/CPU training presets (cpu, gpu_8gb, gpu_16gb, hypertune)
@@ -146,8 +147,8 @@ model, its training, and its results, including the example image in
 You don't have to train this yourself. The checkpoint behind the numbers in the
 Results section is published:
 
-- **Hugging Face:** [`motazalqaoud/brain-tumor-segmentation-weights`](https://huggingface.co/motazalqaoud/brain-tumor-segmentation-weights)
-- **GitHub Release:** attached to [v2.1.0](https://github.com/motazalqaoud/Brain-Tumor-Segmentation/releases/tag/v2.1.0)
+- **Hugging Face:** [`JapjotSingh09/brain-tumor-segmentation-weights`](https://huggingface.co/JapjotSingh09/brain-tumor-segmentation-weights)
+- **GitHub Release:** attached to [v2.1.0](https://github.com/JapjotSingh09/Brain-Tumor-Segmentation/releases/tag/v2.1.0)
 
 `best_model.pth` is 90.2 MB (3D Attention U-Net, 23,634,533 parameters, trained
 100 epochs, validation mean Dice 0.8031).
@@ -156,7 +157,7 @@ Results section is published:
 from huggingface_hub import hf_hub_download
 import torch
 
-path = hf_hub_download("motazalqaoud/brain-tumor-segmentation-weights", "best_model.pth")
+path = hf_hub_download("JapjotSingh09/brain-tumor-segmentation-weights", "best_model.pth")
 ckpt = torch.load(path, map_location="cpu")
 
 # weights live under "model_state_dict", alongside epoch and val_dice_per_region
@@ -166,7 +167,7 @@ state_dict = ckpt["model_state_dict"]
 Drop it at `checkpoints/best_model.pth` and the evaluation, inference and demo
 commands below work immediately. Model card, a download CLI and a checkpoint
 verifier live in
-[open-source-model-weights](https://github.com/motazalqaoud/open-source-model-weights).
+[open-source-model-weights](https://github.com/JapjotSingh09/open-source-model-weights).
 
 > Note: the assets on the older `v1.0.0` and `v2.0.0` releases come from
 > earlier, different pipelines (an 8-class WHO tumor-type model, and an earlier
@@ -176,7 +177,7 @@ verifier live in
 ## Setup
 
 ```bash
-git clone https://github.com/motazalqaoud/Brain-Tumor-Segmentation
+git clone https://github.com/JapjotSingh09/Brain-Tumor-Segmentation
 cd Brain-Tumor-Segmentation
 pip install -r requirements.txt
 ```
@@ -236,16 +237,58 @@ any NIfTI viewer alongside the original scan. Expects a single 4D
 NIfTI (H, W, D, 4) in the MSD layout; if your modalities are four
 separate files, stack them first (see the docstring in predict.py).
 
-## Running the demo locally
+## Running the web application locally
 
 ```bash
+python app.py                      # http://127.0.0.1:7860
+python app.py --port 8000 --host 0.0.0.0
+```
+
+On Windows (PowerShell), from the repository root:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
 python app.py
 ```
 
+`app.py` serves the full web application:
+
+| Path | What it is |
+|---|---|
+| `/` | Web app: overview, upload & validation, segmentation workspace, results, about |
+| `/gradio` | The original Gradio interface (same model instance) |
+| `/api/docs` | JSON API (status, analyze, jobs, runs, volumes, meshes, NIfTI download) |
+
+What the web app adds on top of the unchanged inference pipeline
+(`webapp/pipeline.py` runs `src/dataset.py` transforms, the `src/model.py`
+network and MONAI sliding-window inference exactly as before):
+
+- **Input validation.** Accepts one 4D NIfTI with 4 channels (MSD layout), or
+  four co-registered 3D volumes (same shape and affine), which are stacked in
+  the FLAIR / T1w / T1gd / T2w channel order. Anything else is rejected with an
+  explanation. Headers are previewed in the browser before upload.
+- **Segmentation workspace.** Axial, coronal and sagittal slices (radiological
+  convention), side-by-side / swipe / overlay comparison, zoom and pan, overlay
+  opacity, fill or outline, per-class toggles, linked crosshair, and a
+  per-slice tumor-voxel profile used as the slice scrubber.
+- **3D reconstruction.** Marching-cubes surfaces of this run's predicted WT,
+  TC and ET masks and the imaged-volume boundary, in Three.js.
+- **Results.** Only quantities measured from the output: voxel counts and
+  volumes per region and class, bounding extent, axial distribution,
+  processing times, and the checkpoint's own recorded validation Dice
+  (clearly labelled as a training-time figure, not this scan's accuracy).
+- **History.** The last 12 runs are kept in `outputs/web_runs/` (gitignored),
+  each with its segmentation NIfTI.
+
 If checkpoints/best_model.pth does not exist yet, the app runs in a
-clearly-labeled demo mode: the full 3D pipeline runs for real, but the
-network is untrained, so the segmentation shown is not meaningful.
-Train first and the app auto-detects the checkpoint.
+clearly-labeled demo mode on every page: the full 3D pipeline runs for real,
+but the network is untrained, so the segmentation shown is not meaningful.
+Train first and the app auto-detects the checkpoint. Set `BTS_CHECKPOINT` to
+use a checkpoint at another path.
+
+The browser loads Three.js and the web fonts from public CDNs (jsDelivr,
+Google Fonts); without internet access the 3D views are skipped and the
+slice viewer, upload and results still work.
 
 ## Results
 
@@ -294,11 +337,11 @@ diagnosis requires a radiologist and the full clinical picture.
 
 ## About the author
 
-**Motaz Alqaoud, PhD**
-- PhD in Biomedical Engineering, focus on medical image analysis and deep learning
+**Japjot Singh**
+- Focus on medical image analysis and deep learning
 - Senior AI/ML Engineer specializing in medical imaging, segmentation models, and clinical AI systems
-- GitHub: [@motazalqaoud](https://github.com/motazalqaoud)
-- LinkedIn: [linkedin.com/in/motazalqaoud](https://linkedin.com/in/motazalqaoud)
+- GitHub: [@JapjotSingh09](https://github.com/JapjotSingh09)
+- LinkedIn: [linkedin.com/in/japjot-singh-cse](https://www.linkedin.com/in/japjot-singh-cse)
 
 ## License
 

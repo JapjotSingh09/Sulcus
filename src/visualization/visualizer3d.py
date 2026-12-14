@@ -10,7 +10,7 @@ Displays:
 - Overlay comparison
 - Metrics overlaid on images
 
-Author: Motaz Alqaoud, PhD
+Author: Japjot Singh
 """
 
 import numpy as np

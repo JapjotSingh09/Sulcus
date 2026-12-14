@@ -3,8 +3,8 @@ nifti_loader.py
 ---------------
 Load NIfTI files (.nii, .nii.gz) with full metadata and orientation handling.
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     NIfTI is the standard format in research MRI (FSL, FreeSurfer, 3D Slicer).

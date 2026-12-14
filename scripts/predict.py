@@ -15,7 +15,7 @@ Examples:
                                --image path/to/image.jpg \
                                --mask  path/to/image_mask_consensus.png
 
-Author: Motaz Alqaoud, PhD
+Author: Japjot Singh
 """
 
 import argparse

@@ -3,8 +3,8 @@ viewer.py
 ---------
 3-plane medical image viewer (axial, sagittal, coronal).
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     Radiologists and surgeons always review images in 3 planes.

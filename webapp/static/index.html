@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sulcus — 3D Brain Tumor Segmentation</title>
+  <meta name="description" content="Volumetric brain tumor segmentation from multi-modal MRI with a 3D Attention U-Net. Research software, not a medical device.">
+  <link rel="icon" href="/static/img/mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#/" aria-label="Sulcus home">
+      <img src="/static/img/mark.svg" alt="" width="26" height="26">
+      <span class="brand-name">Sulcus</span>
+      <span class="brand-sub">3D tumor segmentation</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#/" data-route="home">Overview</a>
+      <a href="#/analyze" data-route="analyze">Analyze</a>
+      <a href="#/workspace" data-route="workspace">Workspace</a>
+      <a href="#/results" data-route="results">Results</a>
+      <a href="#/about" data-route="about">About</a>
+    </nav>
+    <div class="nav-status" id="nav-status" title="Model status">
+      <span class="dot"></span><span class="nav-status-text">Connecting…</span>
+    </div>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+
+  <div class="demo-banner" id="demo-banner" hidden role="status">
+    <strong>Demo mode.</strong> No trained checkpoint was found at <code>checkpoints/best_model.pth</code>.
+    The full pipeline runs, but the network is untrained — segmentations are not meaningful predictions.
+  </div>
+
+  <main id="main">
+
+    <!-- ═══════════════════════════ OVERVIEW ═══════════════════════════ -->
+    <section class="page" data-page="home">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow reveal">Volumetric MRI segmentation · Research platform</p>
+          <h1 class="display reveal">Understanding the Brain, One&nbsp;Scan at a&nbsp;Time.</h1>
+          <p class="lede reveal">
+            Sulcus runs a 3D Attention U-Net over the full volume of a multi-modal brain MRI.
+            It delineates three nested tumor regions (whole tumor, tumor core and enhancing tumor),
+            then lets you inspect every slice and the reconstructed surfaces.
+          </p>
+          <div class="cta-row reveal">
+            <a class="btn btn-primary" href="#/analyze">Explore MRI Analysis <span aria-hidden="true">→</span></a>
+            <a class="btn btn-quiet" href="#/about">About the Research</a>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <div class="hero-canvas" id="hero-canvas" aria-hidden="true"></div>
+          <figcaption class="fig-caption">
+            <span class="mono">Fig. 1</span> Procedural cortical model with a moving axial acquisition plane.
+            Illustrative only: not patient data and not a model output.
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="facts" id="facts">
+        <div class="fact"><span class="fact-k">Network</span><span class="fact-v">3D Attention U-Net</span></div>
+        <div class="fact"><span class="fact-k">Parameters</span><span class="fact-v" data-status="parameters">—</span></div>
+        <div class="fact"><span class="fact-k">Input</span><span class="fact-v">4 co-registered MRI sequences</span></div>
+        <div class="fact"><span class="fact-k">Inference window</span><span class="fact-v" data-status="roi">—</span></div>
+        <div class="fact"><span class="fact-k">Compute</span><span class="fact-v" data-status="device">—</span></div>
+      </div>
+
+      <section class="band split">
+        <div class="split-head reveal">
+          <p class="eyebrow">Method</p>
+          <h2>From scanner volume to segmented regions</h2>
+          <p class="muted">Each step below is the project's own code path, the same one used for evaluation. The web interface adds no shortcuts and no substitute models.</p>
+        </div>
+        <ol class="steps reveal">
+          <li><span class="step-n">01</span><div><h3>Load</h3><p>NIfTI volume read with NiBabel through MONAI. Four channels: FLAIR, T1w, T1gd, T2w.</p></div></li>
+          <li><span class="step-n">02</span><div><h3>Reorient &amp; resample</h3><p>Reoriented to RAS and resampled to 1&thinsp;mm isotropic voxels (bilinear).</p></div></li>
+          <li><span class="step-n">03</span><div><h3>Normalize</h3><p>Per-channel z-score over non-zero voxels, matching training.</p></div></li>
+          <li><span class="step-n">04</span><div><h3>Sliding-window inference</h3><p>Overlapping 128³ windows (50% overlap) cover the whole volume. Predictions are blended.</p></div></li>
+          <li><span class="step-n">05</span><div><h3>Threshold</h3><p>Independent sigmoid per region, thresholded at 0.5, giving nested TC / WT / ET masks.</p></div></li>
+        </ol>
+      </section>
+
+      <section class="band regions-band">
+        <div class="regions-figure reveal">
+          <svg viewBox="0 0 360 260" class="nested-svg" role="img" aria-label="Nested tumor regions: enhancing tumor inside tumor core inside whole tumor">
+            <path d="M48 140c0-62 58-104 132-104s136 38 136 100-52 96-132 96S48 202 48 140z" fill="var(--c-edema)" fill-opacity=".22" stroke="var(--c-edema)" stroke-width="1.5"/>
+            <path d="M112 142c0-36 32-62 76-62s76 24 76 60-30 58-76 58-76-22-76-56z" fill="var(--c-core)" fill-opacity=".28" stroke="var(--c-core)" stroke-width="1.5"/>
+            <path d="M150 142c0-16 16-28 38-28s36 12 36 28-16 26-38 26-36-10-36-26z" fill="var(--c-enh)" fill-opacity=".85"/>
+            <g class="svg-label"><line x1="290" y1="70" x2="330" y2="40"/><text x="334" y="38">WT</text></g>
+            <g class="svg-label"><line x1="250" y1="110" x2="330" y2="96"/><text x="334" y="100">TC</text></g>
+            <g class="svg-label"><line x1="214" y1="146" x2="330" y2="156"/><text x="334" y="160">ET</text></g>
+          </svg>
+        </div>
+        <div class="regions-copy reveal">
+          <p class="eyebrow">Output</p>
+          <h2>Three regions, one inside the next</h2>
+          <p>Following the BraTS convention, the network predicts three overlapping regions with an independent sigmoid each, not a single softmax over exclusive classes.</p>
+          <dl class="region-dl">
+            <div><dt><i class="sw sw-edema"></i>Whole tumor (WT)</dt><dd>Edema, necrotic / non-enhancing core and enhancing tumor together.</dd></div>
+            <div><dt><i class="sw sw-core"></i>Tumor core (TC)</dt><dd>Necrotic / non-enhancing core plus enhancing tumor.</dd></div>
+            <div><dt><i class="sw sw-enh"></i>Enhancing tumor (ET)</dt><dd>Tissue that enhances after gadolinium contrast.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="band status-band">
+        <div class="status-col reveal">
+          <p class="eyebrow">Instrument status</p>
+          <h2>Model &amp; system</h2>
+          <table class="kv" id="status-table"><tbody><tr><td colspan="2" class="muted">Loading…</td></tr></tbody></table>
+        </div>
+        <div class="recent-col reveal">
+          <div class="recent-head">
+            <p class="eyebrow">Stored analyses</p>
+            <a class="link" href="#/analyze">New analysis →</a>
+          </div>
+          <div id="recent-list" class="recent-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══════════════════════════ ANALYZE ═══════════════════════════ -->
+    <section class="page" data-page="analyze" hidden>
+      <div class="page-head">
+        <p class="eyebrow">Step 1 of 3 · Input</p>
+        <h1 class="title">Prepare a study</h1>
+      </div>
+
+      <div class="analyze-grid">
+        <aside class="analyze-guide">
+          <h2 class="h-small">Four sequences are required</h2>
+          <p class="muted">The network was trained on four co-registered, skull-stripped sequences in a fixed channel order. It will not run on fewer.</p>
+          <ol class="modality-list">
+            <li><span class="mono">ch 0</span><div><b>FLAIR</b><p>Fluid-attenuated inversion recovery. CSF is suppressed, so peritumoral edema appears bright.</p></div></li>
+            <li><span class="mono">ch 1</span><div><b>T1w</b><p>Native T1-weighted. Anatomical reference.</p></div></li>
+            <li><span class="mono">ch 2</span><div><b>T1gd</b><p>T1-weighted after gadolinium (T1ce). Enhancing tumor appears bright.</p></div></li>
+            <li><span class="mono">ch 3</span><div><b>T2w</b><p>T2-weighted. Fluid and edema appear bright.</p></div></li>
+          </ol>
+          <h3 class="h-tiny">Accepted inputs</h3>
+          <ul class="plain-list">
+            <li>One 4D <code>.nii</code> / <code>.nii.gz</code> with exactly 4 channels in the last dimension (Medical Segmentation Decathlon layout), <em>or</em></li>
+            <li>Four 3D volumes on the same voxel grid (same shape and affine), each assigned to a sequence.</li>
+          </ul>
+          <p class="note">Any voxel spacing and orientation are accepted; the pipeline resamples to 1&thinsp;mm RAS. Volumes that are not skull-stripped differ from the training data, and results on them are unreliable.</p>
+        </aside>
+
+        <div class="analyze-main">
+          <div class="seg-control" role="tablist" aria-label="Input layout">
+            <button role="tab" class="is-active" data-layout="4d" aria-selected="true">Single 4D volume</button>
+            <button role="tab" data-layout="4x3d" aria-selected="false">Four 3D volumes</button>
+          </div>
+
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop NIfTI files">
+            <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+            <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V11m0 0-7 7m7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 29v6a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <p class="drop-title" id="drop-title">Drop a 4D NIfTI volume here</p>
+            <p class="drop-sub">or <span class="link">browse files</span> · .nii, .nii.gz</p>
+            <input type="file" id="file-input" accept=".nii,.gz,application/gzip" hidden>
+          </div>
+
+          <div class="file-table" id="file-table" aria-live="polite"></div>
+
+          <div class="analyze-actions">
+            <button class="btn btn-primary btn-lg" id="analyze-btn" disabled>Analyze MRI</button>
+            <button class="btn btn-quiet" id="clear-btn" hidden>Clear</button>
+            <p class="muted small" id="analyze-hint">Add the input volume(s) to continue.</p>
+          </div>
+
+          <div class="progress-panel" id="progress-panel" hidden>
+            <div class="progress-top">
+              <span class="progress-label" id="progress-label">Uploading</span>
+              <span class="mono small" id="progress-time">0.0 s</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            <ol class="stage-list" id="stage-list">
+              <li data-stage="upload">Upload</li>
+              <li data-stage="queued">Queue</li>
+              <li data-stage="preprocess">Load &amp; resample</li>
+              <li data-stage="inference">Sliding-window inference</li>
+              <li data-stage="analysis">Measure &amp; reconstruct</li>
+            </ol>
+          </div>
+
+          <div class="error-panel" id="error-panel" hidden role="alert">
+            <b>The study could not be processed.</b>
+            <p id="error-text"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════ WORKSPACE ═══════════════════════════ -->
+    <section class="page page-wide" data-page="workspace" hidden>
+      <div class="empty-state" id="ws-empty" hidden>
+        <p class="eyebrow">Workspace</p>
+        <h1 class="title">No analysis selected</h1>
+        <p class="muted">Run an analysis first, or open one of the stored analyses.</p>
+        <a class="btn btn-primary" href="#/analyze">Analyze an MRI</a>
+      </div>
+
+      <div id="ws" hidden>
+        <div class="ws-head">
+          <div>
+            <p class="eyebrow">Step 2 of 3 · Segmentation workspace</p>
+            <h1 class="title-sm"><span id="ws-label">—</span> <span class="badge" id="ws-mode"></span></h1>
+            <p class="muted small" id="ws-sub"></p>
+          </div>
+          <div class="ws-head-actions">
+            <a class="btn btn-quiet" id="ws-download" href="#">Download segmentation (.nii.gz)</a>
+            <a class="btn btn-primary" id="ws-results" href="#/results">Results &amp; analysis →</a>
+          </div>
+        </div>
+
+        <div class="ws-grid">
+          <div class="viewer" id="viewer">
+            <div class="viewer-bar">
+              <div class="seg-control seg-sm" id="plane-tabs" role="tablist" aria-label="Plane">
+                <button data-plane="axial" class="is-active">Axial</button>
+                <button data-plane="coronal">Coronal</button>
+                <button data-plane="sagittal">Sagittal</button>
+              </div>
+              <div class="seg-control seg-sm" id="compare-tabs" aria-label="Comparison">
+                <button data-compare="side" class="is-active">Side by side</button>
+                <button data-compare="swipe">Swipe</button>
+                <button data-compare="overlay">Overlay</button>
+              </div>
+              <div class="zoom-ctl">
+                <button class="icon-btn" data-zoom="out" aria-label="Zoom out">−</button>
+                <span class="mono small" id="zoom-readout">100%</span>
+                <button class="icon-btn" data-zoom="in" aria-label="Zoom in">+</button>
+                <button class="btn-text" data-zoom="reset">Reset view</button>
+              </div>
+            </div>
+
+            <div class="viewport" id="viewport">
+              <div class="pane" data-pane="source">
+                <span class="pane-label"><span id="pane-src-label">FLAIR</span> · source</span>
+                <canvas></canvas>
+              </div>
+              <div class="pane" data-pane="overlay">
+                <span class="pane-label">Prediction overlay</span>
+                <canvas></canvas>
+              </div>
+              <div class="viewport-loading" id="viewport-loading"><span class="spinner"></span><span id="viewport-loading-text">Loading volume…</span></div>
+            </div>
+
+            <div class="scrubber">
+              <div class="scrub-meta">
+                <span class="mono small"><span id="slice-axis">Axial</span> slice <b id="slice-num">0</b> / <span id="slice-max">0</span></span>
+                <span class="muted small">Predicted tumor voxels per slice · scroll on the image, use ↑ ↓, or drag here</span>
+              </div>
+              <div class="scrub-chart" id="scrub-chart"></div>
+              <input type="range" id="slice-range" min="0" max="0" value="0" aria-label="Slice">
+            </div>
+          </div>
+
+          <aside class="rail">
+            <div class="rail-sec">
+              <h3 class="h-tiny">Sequence</h3>
+              <div class="chip-row" id="modality-chips"></div>
+            </div>
+            <div class="rail-sec">
+              <h3 class="h-tiny">Overlay</h3>
+              <label class="slider-row">Opacity <input type="range" id="opacity" min="0" max="100" value="55"><span class="mono small" id="opacity-val">55%</span></label>
+              <div class="seg-control seg-xs" id="style-tabs">
+                <button data-style="fill" class="is-active">Fill</button>
+                <button data-style="outline">Outline</button>
+              </div>
+              <label class="check"><input type="checkbox" id="crosshair-toggle" checked> Crosshair</label>
+              <label class="check"><input type="checkbox" id="surround-toggle"> Dark surround <span class="muted small">(for reading)</span></label>
+            </div>
+            <div class="rail-sec">
+              <h3 class="h-tiny">Predicted classes</h3>
+              <ul class="legend" id="legend"></ul>
+              <p class="micro muted">Volumes are counts of predicted voxels × voxel volume on the resampled 1&thinsp;mm grid.</p>
+            </div>
+            <div class="rail-sec">
+              <h3 class="h-tiny">Cursor</h3>
+              <dl class="readout" id="readout"></dl>
+            </div>
+            <div class="rail-sec">
+              <h3 class="h-tiny">Other planes</h3>
+              <div class="thumbs" id="thumbs"></div>
+            </div>
+          </aside>
+        </div>
+
+        <section class="surface-sec">
+          <div class="surface-copy">
+            <p class="eyebrow">Volumetric reconstruction</p>
+            <h2>The predicted regions in three dimensions</h2>
+            <p class="muted">Surfaces are extracted with marching cubes from this run's predicted masks, after light Gaussian smoothing for display. The pale shell is the outer boundary of the imaged volume. Drag to rotate, scroll to zoom.</p>
+            <ul class="surface-toggles" id="surface-toggles"></ul>
+            <button class="btn-text" id="surface-reset">Reset camera</button>
+            <p class="micro muted" id="surface-stats"></p>
+          </div>
+          <div class="surface-canvas" id="surface-canvas">
+            <div class="viewport-loading" id="surface-loading"><span class="spinner"></span><span>Building surfaces…</span></div>
+            <span class="orient-cube mono" id="orient-hint">RAS · millimetres · drag to rotate</span>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════ RESULTS ═══════════════════════════ -->
+    <section class="page" data-page="results" hidden>
+      <div class="empty-state" id="res-empty" hidden>
+        <p class="eyebrow">Results</p>
+        <h1 class="title">No analysis selected</h1>
+        <p class="muted">Results appear here after an analysis completes.</p>
+        <a class="btn btn-primary" href="#/analyze">Analyze an MRI</a>
+      </div>
+      <div id="res" hidden>
+        <div class="page-head res-head">
+          <div>
+            <p class="eyebrow">Step 3 of 3 · Results &amp; analysis</p>
+            <h1 class="title"><span id="res-label">—</span> <span class="badge" id="res-mode"></span></h1>
+            <p class="muted" id="res-sub"></p>
+          </div>
+          <div class="ws-head-actions">
+            <a class="btn btn-quiet" id="res-download" href="#">Download segmentation</a>
+            <a class="btn btn-primary" id="res-workspace" href="#/workspace">Open in workspace</a>
+          </div>
+        </div>
+
+        <div class="res-notice" id="res-notice"></div>
+
+        <section class="res-block res-hero">
+          <div class="hero-num">
+            <span class="eyebrow">Predicted whole-tumor volume</span>
+            <span class="big-num" id="res-wt">—</span>
+            <span class="muted small" id="res-wt-sub"></span>
+          </div>
+          <div class="composition">
+            <h3 class="h-tiny">Composition of the labelled tumor region</h3>
+            <div id="res-stack"></div>
+            <p class="micro muted" id="res-nesting"></p>
+          </div>
+        </section>
+
+        <section class="res-block res-two">
+          <div>
+            <h2 class="h-small">Region measurements</h2>
+            <table class="data-table" id="res-regions"></table>
+            <p class="micro muted">Volume = predicted voxels × <span id="res-voxvol">1</span>&thinsp;mm³. Extent is the axis-aligned bounding box of the predicted whole tumor on the RAS grid.</p>
+          </div>
+          <div>
+            <h2 class="h-small">Distribution along the superior–inferior axis</h2>
+            <div id="res-profile" class="chart-box"></div>
+          </div>
+        </section>
+
+        <section class="res-block res-three">
+          <div>
+            <h2 class="h-small">Processing</h2>
+            <div id="res-timing"></div>
+            <table class="kv" id="res-proc"></table>
+          </div>
+          <div>
+            <h2 class="h-small">Input</h2>
+            <table class="kv" id="res-input"></table>
+          </div>
+          <div>
+            <h2 class="h-small">Model</h2>
+            <table class="kv" id="res-model"></table>
+            <p class="micro muted" id="res-train-note"></p>
+          </div>
+        </section>
+
+        <p class="disclaimer">These figures describe the model's output for this volume. They are not a diagnosis, and no accuracy can be stated for a scan without an expert reference segmentation. Research software, not a medical device.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════ ABOUT ═══════════════════════════ -->
+    <section class="page" data-page="about" hidden>
+      <article class="article">
+        <header class="article-head">
+          <p class="eyebrow">About the research</p>
+          <h1 class="title">A volumetric approach to brain tumor segmentation</h1>
+          <p class="lede">The project segments gliomas in multi-modal MRI as a three-dimensional problem: the full scan in, a full segmentation out, with no 2D slice shortcut in between.</p>
+        </header>
+
+        <section class="article-sec">
+          <h2>Model architecture</h2>
+          <p>The network is MONAI's <b>AttentionUnet</b> with <code>spatial_dims=3</code>: a five-level encoder–decoder with channel widths 32, 64, 128, 256 and 512, stride-2 downsampling, and dropout 0.1. Attention gates on each skip connection learn to suppress encoder features unrelated to the region being decoded. This matters because tumor occupies a small fraction of any brain volume.</p>
+          <figure class="arch-figure">
+            <svg viewBox="0 0 760 250" role="img" aria-label="Attention U-Net: encoder levels 32 to 512 channels, decoder back to 32, attention-gated skips">
+              <g class="arch">
+                <rect x="20"  y="20"  width="70" height="34" rx="3"/><text x="55" y="42">32</text>
+                <rect x="110" y="70"  width="70" height="34" rx="3"/><text x="145" y="92">64</text>
+                <rect x="200" y="120" width="70" height="34" rx="3"/><text x="235" y="142">128</text>
+                <rect x="290" y="170" width="70" height="34" rx="3"/><text x="325" y="192">256</text>
+                <rect x="345" y="212" width="70" height="30" rx="3" class="bottleneck"/><text x="380" y="232">512</text>
+                <rect x="400" y="170" width="70" height="34" rx="3"/><text x="435" y="192">256</text>
+                <rect x="490" y="120" width="70" height="34" rx="3"/><text x="525" y="142">128</text>
+                <rect x="580" y="70"  width="70" height="34" rx="3"/><text x="615" y="92">64</text>
+                <rect x="670" y="20"  width="70" height="34" rx="3"/><text x="705" y="42">32 → 3</text>
+                <path class="flow" d="M55 54v16h55M145 104v16h55M235 154v16h55M325 204v14h20M415 218h20v-14M470 170v-16h20M560 120v-16h20M650 70v-16h20"/>
+                <path class="skip" d="M90 37h580M180 87h400M270 137h220M360 187h40"/>
+                <circle class="gate" cx="630" cy="37" r="6"/><circle class="gate" cx="555" cy="87" r="6"/><circle class="gate" cx="470" cy="137" r="6"/><circle class="gate" cx="385" cy="187" r="6"/>
+              </g>
+              <text x="20" y="246" class="arch-cap">encoder (stride 2)</text>
+              <text x="600" y="246" class="arch-cap">decoder (upsample)</text>
+              <text x="300" y="30" class="arch-cap">● attention-gated skip connections</text>
+            </svg>
+            <figcaption class="fig-caption"><span class="mono">Fig. 2</span> Encoder–decoder with attention gates. Four input channels (MRI sequences), three output channels (TC, WT, ET), sigmoid per channel.</figcaption>
+          </figure>
+        </section>
+
+        <section class="article-sec two-col">
+          <div>
+            <h2>Processing pipeline</h2>
+            <ol class="plain-list numbered">
+              <li>Load NIfTI (NiBabel via MONAI <code>LoadImaged</code>), channel-first.</li>
+              <li>Reorient to RAS, resample to 1&thinsp;mm isotropic (<code>Spacingd</code>, bilinear).</li>
+              <li>Z-score normalization per channel over non-zero voxels.</li>
+              <li>Sliding-window inference: 128³ windows on GPU (64³ on CPU), 50% overlap.</li>
+              <li>Sigmoid and 0.5 threshold per region, giving binary TC, WT and ET masks.</li>
+              <li>Collapse to a BraTS label map (1 = necrotic / non-enhancing core, 2 = edema, 4 = enhancing), exported as NIfTI.</li>
+            </ol>
+          </div>
+          <div>
+            <h2>Supported input</h2>
+            <ul class="plain-list">
+              <li>NIfTI-1 / NIfTI-2, <code>.nii</code> or <code>.nii.gz</code>.</li>
+              <li>A single 4D volume, shape (X, Y, Z, 4), channels FLAIR, T1w, T1gd, T2w, as in Medical Segmentation Decathlon Task01.</li>
+              <li>Or four 3D volumes with identical shape and affine, which are stacked in that channel order before preprocessing.</li>
+              <li>Skull-stripped, co-registered volumes, as in BraTS.</li>
+            </ul>
+            <h2>Training data</h2>
+            <p>Medical Segmentation Decathlon, Task01_BrainTumour: 750 multi-parametric MRI volumes derived from the BraTS 2016 and 2017 challenges. Patients were split by subject, so the same patient never appears in both training and validation.</p>
+            <p class="micro muted">Simpson, A. L. et al. <i>A large annotated medical image dataset for the development and evaluation of segmentation algorithms.</i> Medical Segmentation Decathlon (2019). medicaldecathlon.com</p>
+          </div>
+        </section>
+
+        <section class="article-sec limits">
+          <h2>Research limitations</h2>
+          <ul class="plain-list">
+            <li><b>Not a medical device.</b> The model has not been validated prospectively or reviewed by any regulator. It must never be used to make or defer a diagnosis.</li>
+            <li><b>Domain shift.</b> The training data come from a limited set of institutions and scanner protocols. Performance on other scanners, sequences or populations is unknown.</li>
+            <li><b>Preprocessing assumptions.</b> Inputs are expected to be skull-stripped and co-registered. Scans that are not prepared this way fall outside the training distribution.</li>
+            <li><b>No per-scan accuracy.</b> Dice or Hausdorff distance need an expert reference segmentation. The app reports only what can be measured from the prediction itself.</li>
+            <li><b>Binary thresholds.</b> Masks are thresholded sigmoid outputs, not calibrated probabilities, and no uncertainty estimate is produced.</li>
+          </ul>
+        </section>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <span class="brand-name small">Sulcus</span>
+      <span class="muted small">3D brain tumor segmentation · research software, not a medical device · MIT licence</span>
+    </div>
+    <div class="foot-links small">
+      <a href="/gradio" class="link">Classic Gradio interface</a>
+      <a href="/api/docs" class="link">API</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

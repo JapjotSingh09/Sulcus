@@ -9,8 +9,8 @@ Includes:
 - Boundary Loss (preserves tumor boundaries)
 - Hybrid Loss (combines all three)
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     Brain tumors are small compared to background (~5-10% of volume).

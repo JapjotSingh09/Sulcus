@@ -27,7 +27,7 @@ Examples:
         --checkpoint checkpoints/best_model_dice_0.6446.pt \
         --device cpu
 
-Author: Motaz Alqaoud, PhD
+Author: Japjot Singh
 """
 
 import argparse

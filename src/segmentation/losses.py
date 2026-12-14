@@ -3,8 +3,8 @@ losses.py
 ---------
 Loss functions for medical image segmentation.
 
-Author: Motaz Alqaoud, PhD
-GitHub: https://github.com/motazalqaoud
+Author: Japjot Singh
+GitHub: https://github.com/JapjotSingh09
 
 Clinical note:
     Standard cross-entropy fails badly on medical images because lesions
