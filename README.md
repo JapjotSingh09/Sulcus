@@ -103,7 +103,7 @@ from, kept for reference and reproducibility.
 
 ```
 Brain-Tumor-Segmentation/
-app.py                 Web app entry point (custom UI at /, Gradio at /gradio)
+app.py                 Web app entry point (http://127.0.0.1:7861/)
 webapp/                Web layer: pipeline wrapper, analysis, run store, API, static UI
 data_prep.py           Downloads Task01_BrainTumour (MONAI downloader)
 requirements.txt, pyproject.toml
@@ -240,7 +240,7 @@ separate files, stack them first (see the docstring in predict.py).
 ## Running the web application locally
 
 ```bash
-python app.py                      # http://127.0.0.1:7860
+python app.py                      # http://127.0.0.1:7861
 python app.py --port 8000 --host 0.0.0.0
 ```
 
@@ -251,13 +251,9 @@ On Windows (PowerShell), from the repository root:
 python app.py
 ```
 
-`app.py` serves the full web application:
-
-| Path | What it is |
-|---|---|
-| `/` | Web app: overview, upload & validation, segmentation workspace, results, about |
-| `/gradio` | The original Gradio interface (same model instance) |
-| `/api/docs` | JSON API (status, analyze, jobs, runs, volumes, meshes, NIfTI download) |
+Then open **http://127.0.0.1:7861/**. That one address is the whole web
+application: overview, upload & validation, segmentation workspace, results
+and about.
 
 What the web app adds on top of the unchanged inference pipeline
 (`webapp/pipeline.py` runs `src/dataset.py` transforms, the `src/model.py`

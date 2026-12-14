@@ -1,12 +1,12 @@
 """
 HTTP host for the web application.
 
-  /                 custom frontend (webapp/static)
-  /api/...          JSON API around webapp.pipeline (real inference only)
-  /gradio           the original Gradio interface, mounted unchanged
+  /                 the website (webapp/static)
+  /api/...          JSON API the website calls (real inference only, no docs page)
 
-Gradio stays the model-serving framework of the project; FastAPI (already a
-Gradio dependency) hosts it so a custom WebGL frontend can sit alongside.
+FastAPI (already a Gradio dependency) hosts the site. The original Gradio
+interface is still defined in webapp/gradio_ui.py (exported as app.demo) but
+is no longer served, so the website is the only address.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from . import analysis, pipeline, store
 STATIC = Path(__file__).resolve().parent / "static"
 UPLOAD_TMP = pipeline.ROOT / "outputs" / "tmp"
 
-app = FastAPI(title="Brain Tumor Segmentation 3D", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Brain Tumor Segmentation 3D", docs_url=None, redoc_url=None, openapi_url=None)
 
 # ── jobs ──────────────────────────────────────────────────────────────────────
 
@@ -230,7 +230,7 @@ def api_download(run_id: str):
                         filename=f"{safe}_segmentation.nii.gz")
 
 
-# ── frontend + Gradio ─────────────────────────────────────────────────────────
+# ── frontend ──────────────────────────────────────────────────────────────────
 
 @app.get("/", include_in_schema=False)
 def index():
@@ -238,12 +238,3 @@ def index():
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
-
-
-def mount_gradio(fastapi_app: FastAPI) -> FastAPI:
-    import gradio as gr
-    from .gradio_ui import CSS, THEME, build_demo
-    return gr.mount_gradio_app(fastapi_app, build_demo(), path="/gradio", theme=THEME, css=CSS)
-
-
-app = mount_gradio(app)
